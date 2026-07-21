@@ -33,7 +33,8 @@ jobs:
         run: npm ci
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v8
+        # Le tag majeur v8 n’est pas publié ; SHA recommandé par la documentation uv (v8.1.0).
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b
         with:
           enable-cache: true
 
