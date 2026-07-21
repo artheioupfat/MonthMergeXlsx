@@ -13,9 +13,12 @@ const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juil
 let displayedYear = new Date().getFullYear();
 
 function show(element, visible = true) { element.classList.toggle("hidden", !visible); }
-function setLoading(visible, title = "Préparation de Python…", text = "Le moteur de traitement est chargé dans votre navigateur.") {
+function setLoading(visible, title = "Préparation…", text = "Chargement du moteur de traitement.", progress = 0) {
   $("loadingTitle").textContent = title;
   $("loadingText").textContent = text;
+  $("loadingPercent").textContent = `${progress} %`;
+  $("loadingProgress").style.width = `${progress}%`;
+  $("loadingProgress").parentElement.setAttribute("aria-valuenow", String(progress));
   show($("loadingPanel"), visible);
 }
 function showError(error) {
@@ -103,14 +106,17 @@ async function ensurePython() {
   if (state.pythonReadyPromise) return state.pythonReadyPromise;
   state.pythonReadyPromise = (async () => {
     if (!window.loadPyodide) throw new Error("Pyodide n’a pas pu être chargé. Vérifiez votre connexion internet, puis réessayez.");
-    setLoading(true, "Préparation…", "Chargement du moteur de traitement.");
+    setLoading(true, "Préparation du site", "Chargement de Pyodide.", 10);
     state.pyodide = await window.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/" });
-    setLoading(true, "Préparation…", "Chargement du module Excel.");
+    setLoading(true, "Préparation du site", "Initialisation de Python.", 40);
     await state.pyodide.loadPackage("micropip");
+    setLoading(true, "Préparation du site", "Chargement du module Excel.", 60);
     await state.pyodide.runPythonAsync("import micropip\nawait micropip.install('openpyxl')");
+    setLoading(true, "Préparation du site", "Chargement des règles de traitement.", 85);
     const pythonCode = await (await fetch("python/processor.py")).text();
     await state.pyodide.runPythonAsync(pythonCode);
     state.pythonLoaded = true;
+    setLoading(true, "Préparation terminée", "Le traitement est prêt.", 100);
   })();
   try {
     await state.pythonReadyPromise;
@@ -199,9 +205,11 @@ analyseButton.addEventListener("click", async () => {
   clearError(); show($("downloadPanel"), false); analyseButton.disabled = true; state.operation = "analyse";
   try {
     await ensurePython();
-    setLoading(true, "Analyse…", "Vérification des fichiers.");
+    setLoading(true, "Analyse des fichiers", "Lecture des fichiers Excel.", 20);
     await writeFilesToPython();
+    setLoading(true, "Analyse des fichiers", "Recherche des villes et des correspondances.", 60);
     state.report = await callPython({ action: "analyse", master_path: "/tmp/master.xlsx", source_path: "/tmp/source.xlsx", selected_year: selectedPeriod().year, selected_month: selectedPeriod().month });
+    setLoading(true, "Analyse terminée", "Résultats prêts.", 100);
     $("periodTitle").textContent = state.report.periodLabel;
     const summary = state.report.summary;
     if (state.report.periodStatus === "existing") {
@@ -222,14 +230,16 @@ generateButton.addEventListener("click", async () => {
   if (unresolved.length) { updateGenerateButton(); return; }
   clearError(); generateButton.disabled = true; state.operation = "generate";
   try {
-    setLoading(true, "Génération…", "Mise à jour du fichier.");
+    setLoading(true, "Génération du fichier", "Mise à jour des données et des formules.", 30);
     const result = await callPython({ action: "generate", master_path: "/tmp/master.xlsx", source_path: "/tmp/source.xlsx", resolution_data: resolutions, selected_year: selectedPeriod().year, selected_month: selectedPeriod().month });
+    setLoading(true, "Génération du fichier", "Préparation du téléchargement.", 85);
     if (state.downloadUrl) URL.revokeObjectURL(state.downloadUrl);
     const bytes = state.pyodide.FS.readFile(result.outputPath);
     state.downloadUrl = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = $("downloadLink"); link.href = state.downloadUrl; link.download = result.fileName;
     $("downloadDescription").textContent = `${result.written} lignes ont été mises à jour pour ${result.periodLabel}.`;
     show($("downloadPanel"));
+    setLoading(true, "Génération terminée", "Le fichier est prêt à télécharger.", 100);
   } catch (error) { showError(error); updateGenerateButton(); }
   finally { setLoading(false); state.operation = null; }
 });

@@ -9,17 +9,22 @@
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body class="min-h-screen bg-stone-50 text-slate-900 antialiased">
-    <main class="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 lg:py-12" x-data>
-      <header class="flex items-center gap-4 border-b border-slate-200 pb-7">
-        <span class="inline-grid h-12 w-12 place-items-center rounded-xl bg-brand-600 text-xl font-black text-white">L</span>
-        <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-500">Outil mensuel</p><h1 class="mt-1 text-3xl font-bold tracking-tight text-brand-700 sm:text-4xl">MonthMergeXlsx</h1></div>
+    <main class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-8" x-data>
+      <header class="flex items-center gap-3 border-b border-slate-200 pb-5">
+        <span class="inline-grid h-10 w-10 place-items-center rounded-lg bg-brand-600 text-lg font-black text-white">L</span>
+        <div><p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">Outil mensuel</p><h1 class="mt-1 text-2xl font-bold tracking-tight text-brand-700 sm:text-3xl">MonthMergeXlsx</h1></div>
       </header>
 
-      <section class="mt-10 grid gap-6 rounded-2xl border border-brand-100 bg-brand-50 p-5 lg:grid-cols-[1fr_440px] lg:items-center lg:p-7" aria-labelledby="periodPickerTitle">
+      <section id="loadingPanel" class="fixed inset-x-4 bottom-4 z-50 hidden rounded-xl border border-brand-100 bg-white/95 p-3 shadow-lg backdrop-blur sm:left-1/2 sm:right-auto sm:w-[430px] sm:-translate-x-1/2" aria-live="polite">
+        <div class="flex items-center gap-3"><span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand-200 border-r-brand-600"></span><div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-3"><strong id="loadingTitle" class="text-xs text-brand-800">Préparation…</strong><span id="loadingPercent" class="text-[11px] font-semibold text-brand-700">0 %</span></div><p id="loadingText" class="mt-0.5 truncate text-[11px] text-slate-600">Chargement du moteur de traitement.</p></div></div>
+        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-label="Progression du traitement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadingProgress" class="h-full rounded-full bg-brand-600 transition-all duration-300" style="width: 0%"></div></div>
+      </section>
+
+      <section class="mt-5 grid gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-4 lg:grid-cols-[1fr_400px] lg:items-center lg:p-5" aria-labelledby="periodPickerTitle">
         <div>
           <p class="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-orange-500">Étape 1</p>
           <h2 id="periodPickerTitle" class="text-xl font-semibold tracking-tight">Mois à intégrer</h2>
-          <p class="mt-2 max-w-xl text-sm text-slate-600">Sélectionnez la période.</p>
+          <p class="mt-1 text-sm text-slate-600">Sélectionnez la période.</p>
         </div>
         <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Calendrier de sélection du mois">
           <div class="mb-3 flex items-center justify-between">
@@ -27,18 +32,18 @@
             <strong id="calendarYear" class="text-sm font-semibold"></strong>
             <button id="calendarNext" class="inline-grid h-8 w-8 place-items-center rounded-md text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Année suivante">→</button>
           </div>
-          <div id="monthGrid" class="grid grid-cols-4 gap-2" role="group" aria-label="Choisir un mois"></div>
+          <div id="monthGrid" class="grid grid-cols-4 gap-1.5" role="group" aria-label="Choisir un mois"></div>
         </div>
         <input id="periodInput" type="hidden" />
       </section>
 
-      <section class="mt-6 grid gap-5 lg:grid-cols-2" aria-label="Fichiers à importer">
-        <article id="masterCard" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition sm:p-7">
-          <div class="mb-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.13em] text-slate-500"><span class="inline-grid h-7 w-7 place-items-center rounded-full bg-orange-100 text-[11px] text-orange-600">02</span>Fichier Mère</div>
-          <h2 class="text-2xl font-semibold tracking-tight">Gestion clients</h2>
-          <label id="masterDropzone" class="mt-6 flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-5 text-center transition hover:border-brand-500 hover:bg-brand-50" for="masterInput">
+      <section class="mt-4 grid gap-4 lg:grid-cols-2" aria-label="Fichiers à importer">
+        <article id="masterCard" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition">
+          <div class="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.13em] text-slate-500"><span class="inline-grid h-6 w-6 place-items-center rounded-full bg-orange-100 text-[10px] text-orange-600">02</span>Fichier Mère</div>
+          <h2 class="text-xl font-semibold tracking-tight">Gestion clients</h2>
+          <label id="masterDropzone" class="mt-4 flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 text-center transition hover:border-brand-500 hover:bg-brand-50" for="masterInput">
             <input id="masterInput" class="sr-only" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
-            <span class="mb-3 inline-grid h-11 w-11 place-items-center rounded-full bg-brand-100 text-xl text-brand-700">↥</span>
+            <span class="mb-2 inline-grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-lg text-brand-700">↥</span>
             <strong class="text-sm">Glissez votre fichier ici</strong>
             <small class="mt-1 text-xs text-slate-500">ou parcourez vos fichiers · .xlsx</small>
           </label>
@@ -48,12 +53,12 @@
           </div>
         </article>
 
-        <article id="sourceCard" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition sm:p-7">
-          <div class="mb-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.13em] text-slate-500"><span class="inline-grid h-7 w-7 place-items-center rounded-full bg-orange-100 text-[11px] text-orange-600">03</span>Export du mois</div>
-          <h2 class="text-2xl font-semibold tracking-tight">MonthMergeXlsx</h2>
-          <label id="sourceDropzone" class="mt-6 flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-5 text-center transition hover:border-brand-500 hover:bg-brand-50" for="sourceInput">
+        <article id="sourceCard" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition">
+          <div class="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.13em] text-slate-500"><span class="inline-grid h-6 w-6 place-items-center rounded-full bg-orange-100 text-[10px] text-orange-600">03</span>Export du mois</div>
+          <h2 class="text-xl font-semibold tracking-tight">Taux de pénétration</h2>
+          <label id="sourceDropzone" class="mt-4 flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 text-center transition hover:border-brand-500 hover:bg-brand-50" for="sourceInput">
             <input id="sourceInput" class="sr-only" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
-            <span class="mb-3 inline-grid h-11 w-11 place-items-center rounded-full bg-brand-100 text-xl text-brand-700">↥</span>
+            <span class="mb-2 inline-grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-lg text-brand-700">↥</span>
             <strong class="text-sm">Glissez votre fichier ici</strong>
             <small class="mt-1 text-xs text-slate-500">ou parcourez vos fichiers · .xlsx</small>
           </label>
@@ -64,12 +69,10 @@
         </article>
       </section>
 
-      <section class="mt-6 flex flex-col gap-5 rounded-2xl border border-brand-100 bg-brand-50 p-6 sm:flex-row sm:items-center sm:justify-between" aria-label="Lancer l’analyse">
+      <section class="mt-4 flex flex-col gap-4 rounded-xl border border-brand-100 bg-brand-50 p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Lancer l’analyse">
         <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-500">Étape 4</p><h2 class="mt-1 text-xl font-semibold tracking-tight">Vérification</h2><p id="actionDescription" class="mt-1 text-sm text-slate-600">Sélectionnez un mois.</p></div>
         <button id="analyseButton" class="inline-flex items-center justify-center gap-4 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40" disabled>Analyser les fichiers <span class="text-lg">→</span></button>
       </section>
-
-      <section id="loadingPanel" class="mt-6 hidden items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-live="polite"><span class="h-7 w-7 animate-spin rounded-full border-4 border-brand-100 border-r-brand-600"></span><div><strong id="loadingTitle" class="text-sm">Chargement…</strong><p id="loadingText" class="mt-1 text-sm text-slate-500">Traitement en cours.</p></div></section>
 
       <section id="results" class="mt-10 hidden" aria-live="polite">
         <div class="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-500">Période</p><h2 id="periodTitle" class="mt-1 text-4xl font-bold tracking-tight text-brand-700">—</h2></div><p class="text-sm text-slate-500">Traitement local</p></div>

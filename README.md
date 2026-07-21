@@ -56,6 +56,7 @@ Dans les réglages GitHub du dépôt, ouvrir **Settings → Pages** et sélectio
 - Les lignes sont associées en priorité via la commune et l’IRIS/la zone. Un doublon est résolu automatiquement seulement si le nombre de ménages permet d’identifier une unique ligne ; sinon l’utilisateur choisit.
 - Une ligne absente de l’export est à saisir manuellement afin qu’aucune donnée ne soit inventée.
 - `Écart N-1 = Nb porteurs du mois en cours − Nb porteurs du même mois de l’année précédente`, conformément au fichier Mère.
-- Le taux de pénétration est comparé au même mois de l’année précédente sur le pourcentage entier affiché (`0 %`) : blanc si égal, vert s’il augmente, rouge s’il diminue. Les lignes sont ensuite classées blanc, vert, rouge.
+- Le taux de pénétration est arrondi comme affiché : d’abord au dixième, puis au pourcentage entier (`2,4716 % → 2,5 % → 3 %`, `2,3 % → 2 %`). Il est comparé au même mois de l’année précédente : blanc si égal, vert s’il augmente, rouge s’il diminue. Les lignes sont ensuite classées blanc, vert, rouge, puis par taux de pénétration croissant dans chaque couleur.
+- Les cellules de données du bloc N-1 conservent leurs valeurs mais n’ont aucun fond coloré ; les couleurs sont réservées au taux du mois courant.
 
 Aucune commune, ligne Excel, date ou valeur métier n’est inscrite dans le traitement : les en-têtes, la période et les correspondances sont lus dans les fichiers déposés. Les classeurs `.xlsx` sont exclus de Git ; le traitement s’exécute localement dans le navigateur et ne les envoie vers aucun serveur.

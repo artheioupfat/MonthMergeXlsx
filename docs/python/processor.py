@@ -303,11 +303,21 @@ def analyse(master_path, source_path, selected_year=None, selected_month=None):
 
 
 def whole_percentage(rate):
-    """Reproduit le pourcentage entier affiché par le format Excel `0%`."""
+    """Arrondit le taux tel qu'il est affiché : dixième de % puis % entier."""
     value = as_number(rate)
     if value is None:
         return None
-    return int((Decimal(str(value)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    decimal_value = Decimal(str(value))
+    # Les exports rencontrés peuvent fournir un ratio (0,0247) ou un pourcentage (2,47).
+    percentage = decimal_value * 100 if abs(decimal_value) <= 1 else decimal_value
+    displayed_tenth = percentage.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return int(displayed_tenth.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def rounded_rate(rate):
+    """Convertit un taux source en pourcentage entier stocké dans le fichier Mère."""
+    percentage = whole_percentage(rate)
+    return None if percentage is None else percentage / 100
 
 
 def rate_group(current_rate, previous_rate):
@@ -337,14 +347,34 @@ def comparable_rate(values_sheet, row, columns):
     return clients / households if clients is not None and households not in (None, 0) else None
 
 
+def rate_sort_key(current_rate, previous_rate, city="", zone=""):
+    """Classe par couleur, puis par taux entier croissant, puis par libellé."""
+    percentage = whole_percentage(current_rate)
+    return (
+        rate_group(current_rate, previous_rate),
+        float("inf") if percentage is None else percentage,
+        normalise(city),
+        normalise(zone),
+    )
+
+
+def clear_previous_year_fills(sheet, previous_year_columns):
+    """Supprime les fonds de couleur des données du bloc N-1, sans toucher aux en-têtes."""
+    for record in read_master(sheet):
+        for field in ("households", "clients", "revenue", "rate", "share"):
+            sheet.cell(record["masterRow"], previous_year_columns[field]).fill = PatternFill(fill_type=None)
+
+
 def sort_rows_by_rate_group(sheet, target_columns, comparison_sheet, previous_year_columns):
-    """Place les zones blanches, vertes puis rouges, en conservant leur ordre initial."""
+    """Place les zones blanches, vertes puis rouges, chacune par taux croissant."""
     records = read_master(sheet)
     ordered = sorted(
         records,
-        key=lambda record: rate_group(
+        key=lambda record: rate_sort_key(
             as_number(sheet.cell(record["masterRow"], target_columns["rate"]).value),
             comparable_rate(comparison_sheet, record["masterRow"], previous_year_columns),
+            record["city"],
+            record["zone"],
         ),
     )
     if [record["masterRow"] for record in ordered] == [record["masterRow"] for record in records]:
@@ -383,6 +413,7 @@ def generate(master_path, source_path, resolution_data, selected_year=None, sele
     periods = ensure_target_period(master_sheet, report["year"], report["month"])
     target = periods[(report["year"], report["month"])]
     previous_year_columns = periods[(report["year"] - 1, report["month"])]
+    clear_previous_year_fills(master_sheet, previous_year_columns)
     comparison_periods = master_periods(master_values_sheet)
     comparison_previous_year_columns = comparison_periods.get((report["year"] - 1, report["month"]), previous_year_columns)
     sources = {record["sourceRow"]: record for record in read_source(source_sheet)}
@@ -410,12 +441,13 @@ def generate(master_path, source_path, resolution_data, selected_year=None, sele
         master_sheet.cell(master_row, target["households"]).value = values["households"]
         master_sheet.cell(master_row, target["clients"]).value = values["clients"]
         master_sheet.cell(master_row, target["revenue"]).value = values["revenue"]
-        master_sheet.cell(master_row, target["rate"]).value = values["rate"]
+        current_rate = rounded_rate(values["rate"])
+        master_sheet.cell(master_row, target["rate"]).value = current_rate
         # L'export source exprime cette part en points de pourcentage (ex. 0,18 = 0,18 %).
         master_sheet.cell(master_row, target["share"]).value = values["share"] / 100
         # Dans le fichier Mère, « Écart N-1 » compare le mois N avec le même mois de l'année N-1.
         master_sheet.cell(master_row, target["change"]).value = f"={get_column_letter(target['clients'])}{master_row}-{get_column_letter(previous_year_columns['clients'])}{master_row}"
-        master_sheet.cell(master_row, target["rate"]).fill = rate_fill(values["rate"], comparable_rate(master_values_sheet, master_row, comparison_previous_year_columns))
+        master_sheet.cell(master_row, target["rate"]).fill = rate_fill(current_rate, comparable_rate(master_values_sheet, master_row, comparison_previous_year_columns))
         written += 1
 
     sort_rows_by_rate_group(master_sheet, target, master_values_sheet, comparison_previous_year_columns)

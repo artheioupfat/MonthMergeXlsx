@@ -56,6 +56,8 @@ def create_master(path):
 
     # Juin N-1 est déjà présent : il sert à créer le couple Juin 2025 / Juin 2026.
     add_period(sheet, 6, "Juin", 2025)
+    for row in range(4, 7):
+        sheet.cell(row, 9).fill = PatternFill(fill_type="solid", fgColor="C6EFCE")
     add_period(sheet, 11, "Mai", 2025)
     add_period(sheet, 16, "Mai", 2026, include_change=True)
     for row in range(4, 7):
@@ -175,11 +177,25 @@ def test_generates_current_month_and_n1_formula_against_same_month_last_year(emp
 
     assert sheet.cell(alpha_row, columns["households"]).value == 100
     assert sheet.cell(alpha_row, columns["clients"]).value == 12
+    assert sheet.cell(alpha_row, columns["rate"]).value == 0.03
     assert sheet.cell(alpha_row, columns["change"]).value == (
         f"={processor.get_column_letter(columns['clients'])}{alpha_row}-"
         f"{processor.get_column_letter(previous_columns['clients'])}{alpha_row}"
     )
     assert result["written"] == len(MASTER_ROWS)
+
+
+def test_generated_n1_block_has_no_data_cell_fill(empty_target_month_master, tmp_path):
+    master_path, source_path, period = empty_target_month_master
+    report = processor.analyse(master_path, source_path, *period)
+    output = tmp_path / "gestion_clients_sans_fond_n1.xlsx"
+    processor.generate(master_path, source_path, report["resolutions"], *period, output_path=output)
+
+    sheet = load_workbook(output, data_only=False).active
+    previous_columns = processor.master_periods(sheet)[(period[0] - 1, period[1])]
+    for record in processor.read_master(sheet):
+        for field in ("households", "clients", "revenue", "rate", "share"):
+            assert sheet.cell(record["masterRow"], previous_columns[field]).fill.fill_type is None
 
 
 def test_existing_n1_formula_compares_the_same_month_of_previous_year(workbook_paths):
@@ -207,9 +223,32 @@ def test_generated_rows_are_sorted_white_then_green_then_red(empty_target_month_
     assert groups == [0, 1, 2]
 
 
+def test_rate_sort_key_sorts_each_colour_group_by_increasing_rate():
+    rates = [
+        ("green-4", 0.04, 0.02),
+        ("white-3", 0.03, 0.03),
+        ("red-2", 0.02, 0.03),
+        ("white-2", 0.02, 0.02),
+        ("green-3", 0.03, 0.02),
+        ("red-1", 0.01, 0.03),
+    ]
+
+    ordered = sorted(rates, key=lambda item: processor.rate_sort_key(item[1], item[2], item[0]))
+
+    assert [item[0] for item in ordered] == ["white-2", "white-3", "green-3", "green-4", "red-1", "red-2"]
+
+
 @pytest.mark.parametrize(
     ("current", "comparison", "colour"),
     [(0.2, 0.2, "00FFFFFF"), (0.3, 0.2, "00C6EFCE"), (0.1, 0.2, "00FFC7CE"), (0.029, 0.03, "00FFFFFF"), (0.035, 0.03, "00C6EFCE"), (0.024, 0.03, "00FFC7CE")],
 )
 def test_rate_colours_compare_the_displayed_whole_percentage(current, comparison, colour):
     assert processor.rate_fill(current, comparison).fgColor.rgb == colour
+
+
+@pytest.mark.parametrize(
+    ("source_rate", "stored_rate"),
+    [(0.025, 0.03), (0.0247160988643955, 0.03), (2.47160988643955, 0.03), (0.023, 0.02), (0.03, 0.03)],
+)
+def test_rate_is_stored_as_a_whole_percentage(source_rate, stored_rate):
+    assert processor.rounded_rate(source_rate) == stored_rate
