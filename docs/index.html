@@ -8,85 +8,49 @@
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
-  <body class="min-h-screen bg-stone-50 text-slate-900 antialiased">
-    <main class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-8" x-data>
-      <header class="flex items-center gap-3 border-b border-slate-200 pb-5">
-        <span class="inline-grid h-10 w-10 place-items-center rounded-lg bg-brand-600 text-lg font-black text-white">L</span>
-        <div><p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">Outil mensuel</p><h1 class="mt-1 text-2xl font-bold tracking-tight text-brand-700 sm:text-3xl">MonthMergeXlsx</h1></div>
+  <body class="min-h-screen bg-slate-100 text-slate-900 antialiased lg:h-screen lg:overflow-hidden">
+    <main class="min-h-screen lg:flex lg:h-screen lg:flex-col lg:overflow-hidden" x-data>
+      <header class="flex shrink-0 items-center justify-between border-b-2 border-brand-700 bg-white px-5 py-3 sm:px-7">
+        <div class="flex items-baseline gap-3">
+          <h1 class="text-xl font-bold tracking-tight text-brand-700 sm:text-2xl">MonthMergeXlsx</h1>
+          <span class="hidden border-l border-slate-300 pl-3 text-xs font-medium uppercase tracking-[0.12em] text-orange-600 sm:inline">Mise à jour mensuelle</span>
+        </div>
+        <div class="flex items-center gap-3"><span class="hidden text-xs text-slate-500 sm:inline">Traitement local · fichiers non envoyés</span><time id="currentDateTime" class="hidden border-l border-slate-300 pl-3 text-xs tabular-nums text-slate-600 md:inline" aria-live="off"></time><a class="inline-grid h-8 w-8 place-items-center border border-slate-300 text-slate-600 transition hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500" href="https://github.com/artheioupfat/MonthMergeXlsx" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le dépôt GitHub"><svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.59 2 12.253c0 4.528 2.865 8.371 6.839 9.728.5.094.683-.222.683-.494 0-.244-.009-.89-.014-1.747-2.782.62-3.369-1.375-3.369-1.375-.455-1.184-1.11-1.5-1.11-1.5-.908-.636.069-.623.069-.623 1.004.073 1.532 1.057 1.532 1.057.892 1.567 2.341 1.115 2.91.853.091-.662.35-1.115.636-1.371-2.221-.259-4.555-1.139-4.555-5.067 0-1.119.39-2.034 1.03-2.751-.103-.26-.446-1.303.098-2.715 0 0 .84-.276 2.75 1.051A9.377 9.377 0 0 1 12 6.958a9.38 9.38 0 0 1 2.504.345c1.909-1.327 2.747-1.051 2.747-1.051.546 1.412.203 2.455.1 2.715.64.717 1.028 1.632 1.028 2.751 0 3.938-2.337 4.805-4.566 5.059.359.317.679.943.679 1.9 0 1.371-.013 2.477-.013 2.814 0 .274.18.593.688.493C19.138 20.62 22 16.78 22 12.253 22 6.59 17.523 2 12 2Z" /></svg></a></div>
       </header>
 
-      <section id="loadingPanel" class="fixed inset-x-4 bottom-4 z-50 hidden rounded-xl border border-brand-100 bg-white/95 p-3 shadow-lg backdrop-blur sm:left-1/2 sm:right-auto sm:w-[430px] sm:-translate-x-1/2" aria-live="polite">
-        <div class="flex items-center gap-3"><span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand-200 border-r-brand-600"></span><div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-3"><strong id="loadingTitle" class="text-xs text-brand-800">Préparation…</strong><span id="loadingPercent" class="text-[11px] font-semibold text-brand-700">0 %</span></div><p id="loadingText" class="mt-0.5 truncate text-[11px] text-slate-600">Chargement du moteur de traitement.</p></div></div>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-label="Progression du traitement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadingProgress" class="h-full rounded-full bg-brand-600 transition-all duration-300" style="width: 0%"></div></div>
+      <section id="loadingPanel" class="fixed inset-x-0 bottom-0 z-50 hidden border-t border-brand-300 bg-white px-5 py-2.5 shadow-[0_-4px_14px_rgba(15,23,42,0.10)]" aria-live="polite">
+        <div class="mx-auto flex max-w-4xl items-center gap-3"><span class="h-3 w-3 shrink-0 animate-spin border-2 border-brand-200 border-r-brand-600"></span><strong id="loadingTitle" class="text-xs text-brand-800">Préparation…</strong><p id="loadingText" class="min-w-0 flex-1 truncate text-xs text-slate-600">Chargement du moteur de traitement.</p><span id="loadingPercent" class="text-xs font-semibold tabular-nums text-brand-700">0 %</span></div>
+        <div class="mx-auto mt-2 h-1 max-w-4xl bg-brand-100" role="progressbar" aria-label="Progression du traitement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadingProgress" class="h-full bg-brand-600 transition-all duration-300" style="width: 0%"></div></div>
       </section>
 
-      <section class="mt-5 grid gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-4 lg:grid-cols-[1fr_400px] lg:items-center lg:p-5" aria-labelledby="periodPickerTitle">
-        <div>
-          <p class="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-orange-500">Étape 1</p>
-          <h2 id="periodPickerTitle" class="text-xl font-semibold tracking-tight">Mois à intégrer</h2>
-          <p class="mt-1 text-sm text-slate-600">Sélectionnez la période.</p>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Calendrier de sélection du mois">
-          <div class="mb-3 flex items-center justify-between">
-            <button id="calendarPrevious" class="inline-grid h-8 w-8 place-items-center rounded-md text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Année précédente">←</button>
-            <strong id="calendarYear" class="text-sm font-semibold"></strong>
-            <button id="calendarNext" class="inline-grid h-8 w-8 place-items-center rounded-md text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Année suivante">→</button>
-          </div>
-          <div id="monthGrid" class="grid grid-cols-4 gap-1.5" role="group" aria-label="Choisir un mois"></div>
-        </div>
-        <input id="periodInput" type="hidden" />
-      </section>
+      <div class="grid min-h-0 flex-1 lg:grid-cols-2 lg:overflow-hidden">
+        <section class="min-w-0 border-b border-slate-300 bg-slate-50 px-5 py-5 sm:px-7 lg:overflow-y-auto lg:border-r lg:border-b-0" aria-label="Importer et analyser">
+          <section aria-labelledby="periodPickerTitle">
+            <div class="flex items-end justify-between border-b border-slate-300 pb-3"><div><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">01 · Période</p><h2 id="periodPickerTitle" class="mt-1 text-lg font-semibold">Mois à intégrer</h2></div><span class="text-xs text-slate-500">Choisir un mois</span></div>
+            <div class="py-4" aria-label="Calendrier de sélection du mois">
+              <div class="mb-3 flex items-center justify-between"><button id="calendarPrevious" class="inline-grid h-8 w-8 place-items-center border border-slate-300 bg-white text-brand-700 transition hover:border-brand-500 hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Année précédente">←</button><strong id="calendarYear" class="text-sm font-semibold tabular-nums"></strong><button id="calendarNext" class="inline-grid h-8 w-8 place-items-center border border-slate-300 bg-white text-brand-700 transition hover:border-brand-500 hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Année suivante">→</button></div>
+              <div id="monthGrid" class="grid grid-cols-4 gap-px border border-slate-300 bg-slate-300" role="group" aria-label="Choisir un mois"></div>
+            </div>
+            <input id="periodInput" type="hidden" />
+          </section>
 
-      <section class="mt-4 grid gap-4 lg:grid-cols-2" aria-label="Fichiers à importer">
-        <article id="masterCard" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition">
-          <div class="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.13em] text-slate-500"><span class="inline-grid h-6 w-6 place-items-center rounded-full bg-orange-100 text-[10px] text-orange-600">02</span>Fichier Mère</div>
-          <h2 class="text-xl font-semibold tracking-tight">Gestion clients</h2>
-          <label id="masterDropzone" class="mt-4 flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 text-center transition hover:border-brand-500 hover:bg-brand-50" for="masterInput">
-            <input id="masterInput" class="sr-only" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
-            <span class="mb-2 inline-grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-lg text-brand-700">↥</span>
-            <strong class="text-sm">Glissez votre fichier ici</strong>
-            <small class="mt-1 text-xs text-slate-500">ou parcourez vos fichiers · .xlsx</small>
-          </label>
-          <div class="mt-4 flex items-center gap-2">
-            <p id="masterFileName" class="min-w-0 flex-1 truncate text-sm text-slate-500" aria-live="polite">Aucun fichier sélectionné</p>
-            <button id="masterClearButton" class="hidden inline-grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Retirer le fichier Mère">×</button>
-          </div>
-        </article>
+          <section class="border-t border-slate-300 sm:grid sm:grid-cols-2 sm:gap-5" aria-label="Fichiers à importer">
+            <article id="masterCard" class="flex min-w-0 flex-col py-4"><div class="flex items-baseline justify-between gap-3"><div><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">02 · Fichier Mère</p><h2 class="mt-1 text-lg font-semibold">Gestion clients</h2></div><span class="text-xs text-slate-500">.xlsx</span></div><label id="masterDropzone" class="mt-3 flex min-h-16 flex-1 cursor-pointer items-center justify-center border border-dashed border-slate-400 bg-white px-4 text-center text-sm font-medium text-slate-700 transition hover:border-brand-600 hover:bg-brand-50" for="masterInput"><input id="masterInput" class="sr-only" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />Déposer le fichier ou parcourir</label><div class="mt-2 flex items-center gap-2"><p id="masterFileName" class="min-w-0 flex-1 truncate text-xs text-slate-500" aria-live="polite">Aucun fichier sélectionné</p><button id="masterClearButton" class="hidden h-6 w-6 shrink-0 border border-slate-300 text-sm leading-none text-slate-500 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Retirer le fichier Mère">×</button></div></article>
+            <article id="sourceCard" class="flex min-w-0 flex-col border-t border-slate-300 py-4 sm:border-t-0"><div class="flex items-baseline justify-between gap-3"><div><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">03 · Export du mois</p><h2 class="mt-1 text-lg font-semibold">Taux de pénétration</h2></div><span class="text-xs text-slate-500">.xlsx</span></div><label id="sourceDropzone" class="mt-3 flex min-h-16 flex-1 cursor-pointer items-center justify-center border border-dashed border-slate-400 bg-white px-4 text-center text-sm font-medium text-slate-700 transition hover:border-brand-600 hover:bg-brand-50" for="sourceInput"><input id="sourceInput" class="sr-only" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />Déposer le fichier ou parcourir</label><div class="mt-2 flex items-center gap-2"><p id="sourceFileName" class="min-w-0 flex-1 truncate text-xs text-slate-500" aria-live="polite">Aucun fichier sélectionné</p><button id="sourceClearButton" class="hidden h-6 w-6 shrink-0 border border-slate-300 text-sm leading-none text-slate-500 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Retirer le fichier de taux de pénétration">×</button></div></article>
+          </section>
 
-        <article id="sourceCard" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition">
-          <div class="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.13em] text-slate-500"><span class="inline-grid h-6 w-6 place-items-center rounded-full bg-orange-100 text-[10px] text-orange-600">03</span>Export du mois</div>
-          <h2 class="text-xl font-semibold tracking-tight">Taux de pénétration</h2>
-          <label id="sourceDropzone" class="mt-4 flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 text-center transition hover:border-brand-500 hover:bg-brand-50" for="sourceInput">
-            <input id="sourceInput" class="sr-only" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
-            <span class="mb-2 inline-grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-lg text-brand-700">↥</span>
-            <strong class="text-sm">Glissez votre fichier ici</strong>
-            <small class="mt-1 text-xs text-slate-500">ou parcourez vos fichiers · .xlsx</small>
-          </label>
-          <div class="mt-4 flex items-center gap-2">
-            <p id="sourceFileName" class="min-w-0 flex-1 truncate text-sm text-slate-500" aria-live="polite">Aucun fichier sélectionné</p>
-            <button id="sourceClearButton" class="hidden inline-grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500" type="button" aria-label="Retirer le fichier de taux de pénétration">×</button>
-          </div>
-        </article>
-      </section>
+          <section class="flex items-center justify-between gap-4 border-t-2 border-brand-700 pt-4" aria-label="Lancer l’analyse"><div><h2 class="text-base font-semibold">Analyser les fichiers</h2><p id="actionDescription" class="mt-1 text-xs text-slate-600">Sélectionnez un mois.</p></div><button id="analyseButton" class="inline-flex shrink-0 items-center justify-center gap-3 bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40" disabled>Analyser <span aria-hidden="true">→</span></button></section>
+          <section id="errorPanel" class="hidden mt-4" role="alert"></section>
+        </section>
 
-      <section class="mt-4 flex flex-col gap-4 rounded-xl border border-brand-100 bg-brand-50 p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Lancer l’analyse">
-        <div><p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-500">Étape 4</p><h2 class="mt-1 text-xl font-semibold tracking-tight">Vérification</h2><p id="actionDescription" class="mt-1 text-sm text-slate-600">Sélectionnez un mois.</p></div>
-        <button id="analyseButton" class="inline-flex items-center justify-center gap-4 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40" disabled>Analyser les fichiers <span class="text-lg">→</span></button>
-      </section>
-
-      <section id="results" class="mt-10 hidden" aria-live="polite">
-        <div class="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.15em] text-orange-500">Période</p><h2 id="periodTitle" class="mt-1 text-4xl font-bold tracking-tight text-brand-700">—</h2></div><p class="text-sm text-slate-500">Traitement local</p></div>
-        <div id="stats" class="mt-5 grid gap-4 sm:grid-cols-3"></div>
-        <div id="reviewPanel"></div>
-        <div class="mt-6 flex flex-col gap-5 rounded-2xl border border-brand-100 bg-brand-50 p-6 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="text-xl font-semibold tracking-tight">Génération</h2><p id="generateDescription" class="mt-1 text-sm text-slate-600">Prêt.</p></div><button id="generateButton" class="inline-flex items-center justify-center gap-4 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40" disabled>Générer le fichier <span class="text-lg">↓</span></button></div>
-      </section>
-
-      <section id="downloadPanel" class="mt-8 hidden flex-col gap-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 sm:flex-row sm:items-center" aria-live="polite"><span class="inline-grid h-12 w-12 place-items-center rounded-full bg-emerald-600 text-xl text-white">✓</span><div class="flex-1"><p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Traitement terminé</p><h2 class="mt-1 text-xl font-semibold tracking-tight">Votre fichier est prêt.</h2><p id="downloadDescription" class="mt-1 text-sm text-slate-600">La mise à jour a été appliquée.</p></div><a id="downloadLink" class="inline-flex items-center justify-center gap-3 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700" download>Télécharger le .xlsx <span class="text-lg">↓</span></a></section>
-
-      <section id="errorPanel" class="mt-5 hidden" role="alert"></section>
-      <p class="mt-10 text-center text-xs text-slate-400">Traitement local</p>
+        <aside class="min-w-0 bg-white px-5 py-5 sm:px-7 lg:min-h-0 lg:overflow-y-auto" aria-label="Résultats et téléchargement">
+          <section id="analysisPlaceholder" class="flex min-h-72 items-center"><div class="border-l-4 border-brand-600 pl-5"><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">Espace de travail</p><h2 class="mt-2 text-2xl font-semibold tracking-tight">Prêt pour l’analyse</h2><p class="mt-2 max-w-md text-sm leading-6 text-slate-600">Choisissez le mois puis déposez les deux fichiers dans le panneau de gauche.</p></div></section>
+          <section id="results" class="hidden" aria-live="polite"><div class="flex flex-col gap-3 border-b-2 border-brand-700 pb-4 sm:flex-row sm:items-end sm:justify-between"><div><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-600">Résultat · période</p><h2 id="periodTitle" class="mt-1 text-3xl font-bold tracking-tight text-brand-700">—</h2></div><p class="text-xs text-slate-500">Traitement local</p></div><div id="stats" class="mt-4 grid gap-px border border-slate-300 bg-slate-300 sm:grid-cols-3"></div><div id="reviewPanel"></div><div class="mt-5 flex flex-col gap-4 border-t-2 border-brand-700 pt-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="text-lg font-semibold">Générer le fichier</h2><p id="generateDescription" class="mt-1 text-sm text-slate-600">Prêt.</p></div><button id="generateButton" class="inline-flex items-center justify-center gap-3 bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40" disabled>Générer <span aria-hidden="true">↓</span></button></div></section>
+          <section id="downloadPanel" class="mt-5 hidden flex flex-col gap-4 border-l-4 border-emerald-600 bg-emerald-50 px-5 py-4 sm:flex-row sm:items-center" aria-live="polite"><div class="flex-1"><p class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700">Terminé</p><h2 class="mt-1 text-lg font-semibold">Fichier prêt</h2><p id="downloadDescription" class="mt-1 text-sm text-slate-600">La mise à jour a été appliquée.</p></div><a id="downloadLink" class="inline-flex items-center justify-center gap-2 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700" download>Télécharger <span aria-hidden="true">↓</span></a></section>
+        </aside>
+      </div>
     </main>
     <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
-    <script src="js/app.js" defer></script>
+    <script type="module" src="js/app.js"></script>
   </body>
 </html>

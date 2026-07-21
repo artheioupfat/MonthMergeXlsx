@@ -1,7 +1,11 @@
 {
   "name": "monthmerge-xlsx",
   "version": "0.1.0",
+  "description": "Outil statique de mise à jour mensuelle de classeurs clients.",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "site": "tailwindcss -i ./src/tailwind.css -o ./docs/css/styles.css --watch",
     "build": "tailwindcss -i ./src/tailwind.css -o ./docs/css/styles.css --minify",

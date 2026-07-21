@@ -4,6 +4,8 @@
 @source "../docs/js";
 
 @theme {
+  --breakpoint-sm: 40rem;
+  --breakpoint-lg: 64rem;
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
   --color-brand-300: #93c5fd;
