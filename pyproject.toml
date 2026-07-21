@@ -1,0 +1,13 @@
+[project]
+name = "monthmerge-xlsx"
+version = "0.1.0"
+description = "Page statique de mise à jour mensuelle de classeurs clients"
+requires-python = ">=3.12"
+dependencies = ["openpyxl>=3.1,<4"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

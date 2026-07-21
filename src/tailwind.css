@@ -1,0 +1,17 @@
+@import "tailwindcss" source(none);
+
+@source "../docs/index.html";
+@source "../docs/js";
+
+@theme {
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-300: #93c5fd;
+  --color-brand-500: #0b75c9;
+  --color-brand-600: #0066b3;
+  --color-brand-700: #004b87;
+}
+
+[x-cloak] {
+  display: none !important;
+}

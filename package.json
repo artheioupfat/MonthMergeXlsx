@@ -1,0 +1,14 @@
+{
+  "name": "monthmerge-xlsx",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "site": "tailwindcss -i ./src/tailwind.css -o ./docs/css/styles.css --watch",
+    "build": "tailwindcss -i ./src/tailwind.css -o ./docs/css/styles.css --minify",
+    "test": "uv run --frozen pytest"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.1",
+    "tailwindcss": "^4.3.1"
+  }
+}

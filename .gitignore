@@ -1,0 +1,9 @@
+.DS_Store
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Classeurs locaux : données métier et exports ne doivent jamais être versionnés.
+*.xlsx
