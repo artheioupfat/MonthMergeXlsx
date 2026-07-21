@@ -217,6 +217,13 @@ def generate(master_path, source_path, resolution_data, selected_year=None, sele
 def process_request(arguments_json):
     arguments = json.loads(arguments_json)
     action = arguments.pop("action")
+    for received_name, expected_name in (("year", "selected_year"), ("month", "selected_month")):
+        if received_name not in arguments:
+            continue
+        received_value = arguments.pop(received_name)
+        if expected_name in arguments and arguments[expected_name] != received_value:
+            raise ValueError("La période transmise est incohérente.")
+        arguments[expected_name] = received_value
     if action == "analyse":
         result = analyse(**arguments)
     elif action == "generate":

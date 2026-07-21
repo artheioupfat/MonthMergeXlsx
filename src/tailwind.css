@@ -14,6 +14,106 @@
   --color-brand-700: #004b87;
 }
 
+:root {
+  --pine-primary: #005ca9;
+  --pine-primary-strong: #003f7d;
+  --pine-primary-soft: #e8f2fb;
+  --pine-surface: #f4f8fc;
+  --pine-surface-muted: #edf4fa;
+  --pine-border: #c9dbe8;
+  --pine-text: #102033;
+  --pine-muted: #64748b;
+}
+
+body {
+  background: var(--pine-surface);
+  color: var(--pine-text);
+}
+
+@layer components {
+  .pine-frame {
+    background: #fff;
+  }
+
+  .pine-header {
+    min-height: 3.75rem;
+    border-color: var(--pine-border);
+    border-bottom-width: 1px;
+    background: linear-gradient(180deg, #fbfdff 0%, var(--pine-surface) 100%);
+  }
+
+  .pine-brand-title {
+    color: var(--pine-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .pine-badge {
+    border-radius: 9999px;
+    background: var(--pine-primary-soft);
+    color: var(--pine-primary-strong);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    padding: 0.25rem 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .pine-workspace {
+    background: radial-gradient(circle at 1px 1px, rgba(0, 92, 169, 0.08) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  .pine-panel {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: var(--pine-border);
+  }
+
+  .pine-panel--input {
+    background: rgba(244, 248, 252, 0.96);
+  }
+
+  .pine-rule {
+    border-color: var(--pine-border);
+  }
+
+  .pine-dropzone {
+    background: var(--pine-surface);
+    border-color: var(--pine-border);
+    border-radius: 0.375rem;
+  }
+
+  .pine-dropzone:hover {
+    background: var(--pine-primary-soft);
+    border-color: var(--pine-primary);
+  }
+
+  .pine-icon-link {
+    border-color: transparent;
+    border-radius: 0.375rem;
+    color: var(--pine-text);
+  }
+
+  .pine-icon-link:hover {
+    background: var(--pine-primary-soft);
+    border-color: transparent;
+    color: var(--pine-primary-strong);
+  }
+
+  .pine-runtime {
+    border-color: var(--pine-border);
+    background: var(--pine-surface);
+    box-shadow: none;
+  }
+
+  #masterSelectedFile:not(.hidden),
+  #sourceSelectedFile:not(.hidden) {
+    display: flex;
+  }
+}
+
 [x-cloak] {
   display: none !important;
 }

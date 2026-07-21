@@ -21,7 +21,7 @@ function updateCurrentDateTime() {
 
 function selectedPeriod() {
   const [year, month] = $("periodInput").value.split("-").map(Number);
-  return { year, month };
+  return { selected_year: year, selected_month: month };
 }
 
 function updateStartButton() {
@@ -61,6 +61,7 @@ function choosePeriod(value) {
 function attachUpload(kind) {
   const input = $(kind === "master" ? "masterInput" : "sourceInput");
   const dropzone = $(kind === "master" ? "masterDropzone" : "sourceDropzone");
+  const selectedFile = $(kind === "master" ? "masterSelectedFile" : "sourceSelectedFile");
   const fileName = $(kind === "master" ? "masterFileName" : "sourceFileName");
   const card = $(kind === "master" ? "masterCard" : "sourceCard");
   const clearButton = $(kind === "master" ? "masterClearButton" : "sourceClearButton");
@@ -71,20 +72,20 @@ function attachUpload(kind) {
       return;
     }
     state[`${kind}File`] = file;
-    fileName.textContent = `✓ ${file.name}`;
+    fileName.textContent = file.name;
     card.classList.add("border-emerald-400", "ring-1", "ring-emerald-100");
-    fileName.classList.add("font-medium", "text-emerald-700");
-    show(clearButton);
+    show(dropzone, false);
+    show(selectedFile);
     resetReport();
     updateStartButton();
   };
   const clear = () => {
     state[`${kind}File`] = null;
     input.value = "";
-    fileName.textContent = "Aucun fichier sélectionné";
+    fileName.textContent = "";
     card.classList.remove("border-emerald-400", "ring-1", "ring-emerald-100");
-    fileName.classList.remove("font-medium", "text-emerald-700");
-    show(clearButton, false);
+    show(selectedFile, false);
+    show(dropzone);
     clearError();
     resetReport();
     updateStartButton();

@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -127,6 +128,16 @@ def test_rejects_selected_period_that_differs_from_source_date(workbook_paths):
     different_month = 1 if month == 12 else month + 1
     with pytest.raises(ValueError, match="ne correspond pas à la date de l’export"):
         processor.analyse(master_path, source_path, year, different_month)
+
+
+def test_request_accepts_browser_period_keys(empty_target_month_master):
+    master_path, source_path, (year, month) = empty_target_month_master
+    report = json.loads(processor.process_request(json.dumps({
+        "action": "analyse", "master_path": str(master_path), "source_path": str(source_path),
+        "year": year, "month": month,
+    })))
+
+    assert report["periodStatus"] == "ready"
 
 
 def test_prevents_overwrite_of_an_already_integrated_month(populated_target_month_master):
