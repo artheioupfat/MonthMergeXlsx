@@ -7,3 +7,5 @@ __pycache__/
 
 # Classeurs locaux : données métier et exports ne doivent jamais être versionnés.
 *.xlsx
+
+information/

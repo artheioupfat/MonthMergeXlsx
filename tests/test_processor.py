@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "docs" / "python"))
 
 import processor  # noqa: E402
+import dashboard  # noqa: E402
 
 
 HEADER_FILL = PatternFill(fill_type="solid", fgColor="FEF2CB")
@@ -153,6 +154,35 @@ def test_matches_all_master_zones_when_month_is_empty(empty_target_month_master)
     assert report["summary"]["masterZones"] == len(MASTER_ROWS)
     assert report["summary"]["automatic"] == len(MASTER_ROWS)
     assert report["issues"] == []
+
+
+def test_dashboard_aggregates_historical_clients_by_city(workbook_paths):
+    master_path, _ = workbook_paths
+    report = dashboard.statistics(master_path)
+
+    assert [(period["year"], period["month"]) for period in report["periods"]] == [(2025, 5), (2025, 6), (2026, 5)]
+    assert report["summary"]["cityCount"] == len(MASTER_ROWS)
+    assert report["metrics"]["clients"]["totals"] == [30, 30, 30]
+    assert report["metrics"]["revenue"]["totals"] == [3000, 3000, 3000]
+    assert next(city for city in report["metrics"]["clients"]["cities"] if city["city"] == "Alpha · Zone A")["values"] == [10, 10, 10]
+
+
+def test_dashboard_keeps_city_subsets_from_column_b_separate(workbook_paths):
+    master_path, _ = workbook_paths
+    workbook = load_workbook(master_path)
+    sheet = workbook.active
+    sheet.cell(7, 1).value = "Alpha"
+    sheet.cell(7, 2).value = "Zone D"
+    sheet.cell(7, 5).value = 100
+    for columns in processor.master_periods(sheet).values():
+        sheet.cell(7, columns["clients"]).value = 5
+        sheet.cell(7, columns["revenue"]).value = 500
+    workbook.save(master_path)
+
+    report = dashboard.statistics(master_path)
+    entities = report["metrics"]["clients"]["cities"]
+    assert {entity["city"] for entity in entities if entity["city"].startswith("Alpha")} == {"Alpha · Zone A", "Alpha · Zone D"}
+    assert report["summary"]["cityCount"] == 4
 
 
 def test_appended_month_keeps_its_coloured_centered_header(workbook_paths):
