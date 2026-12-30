@@ -19,14 +19,38 @@ function updateCurrentDateTime() {
 }
 
 function selectedSeries() {
-  const months = Number($("monthWindow").value);
-  const start = Math.max(0, state.report.periods.length - months);
+  const start = Math.min(Number($("windowStart").value), Number($("windowEnd").value));
+  const end = Math.max(Number($("windowStart").value), Number($("windowEnd").value));
   const metric = state.report.metrics[state.metric];
   return {
-    periods: state.report.periods.slice(start),
-    cities: metric.cities.map((city) => ({ key: city.key, city: city.city, values: city.values.slice(start) })),
-    totals: metric.totals.slice(start),
+    periods: state.report.periods.slice(start, end + 1),
+    cities: metric.cities.map((city) => ({ key: city.key, city: city.city, values: city.values.slice(start, end + 1) })),
+    totals: metric.totals.slice(start, end + 1),
+    start,
+    end,
   };
+}
+
+function updateWindowHighlight() {
+  const max = Math.max(1, state.report.periods.length - 1);
+  const start = Math.min(Number($("windowStart").value), Number($("windowEnd").value));
+  const end = Math.max(Number($("windowStart").value), Number($("windowEnd").value));
+  const trackWidth = $("windowHighlight").parentElement.clientWidth || 0;
+  const usable = Math.max(0, trackWidth - 16);
+  $("windowHighlight").style.left = `${8 + (start / max) * usable}px`;
+  $("windowHighlight").style.width = `${((end - start) / max) * usable}px`;
+  const endOnTop = start === end && end === 0;
+  $("windowStart").style.zIndex = endOnTop ? "3" : "4";
+  $("windowEnd").style.zIndex = endOnTop ? "4" : "3";
+}
+
+function comparisonPeriod(data) {
+  if (state.heatmapMode === "yoy") {
+    const last = state.report.periods[data.end];
+    const index = state.report.periods.findIndex((period) => period.year === last.year - 1 && period.month === last.month);
+    return index < 0 ? null : { index, label: state.report.periods[index].label };
+  }
+  return data.end === 0 ? null : { index: data.end - 1, label: state.report.periods[data.end - 1].label };
 }
 
 function esc(value) {
@@ -215,20 +239,29 @@ function renderHeatmap(data) {
 }
 
 function renderDashboard() {
+  updateWindowHighlight();
   const data = selectedSeries();
   const metric = METRICS[state.metric];
-  const months = data.periods.length;
-  const firstTotal = data.totals[0] || 0;
+  const fullCities = state.report.metrics[state.metric].cities;
+  const fullValues = new Map(fullCities.map((city) => [city.key, city.values]));
+  const comparison = comparisonPeriod(data);
   const latestTotal = data.totals.at(-1) || 0;
-  const change = latestTotal - firstTotal;
-  $("monthWindowLabel").textContent = `${months} mois`;
+  const previousTotal = comparison ? fullCities.reduce((sum, city) => sum + (city.values[comparison.index] || 0), 0) : null;
+  const change = comparison ? latestTotal - previousTotal : null;
+  const comparisonLabel = state.heatmapMode === "mom" ? "Écart vs mois précédent" : "Écart vs même mois N-1";
+  const changeText = change === null ? "—" : `${change > 0 ? "+" : ""}${metric.format(change)}`;
+  const changeColor = change === null ? "text-slate-400" : change === 0 ? "text-slate-700" : change > 0 ? "text-emerald-700" : "text-red-700";
+  const comparedLabel = comparison ? `${data.periods.at(-1).label} vs ${comparison.label}` : "Comparaison indisponible";
+  $("monthWindowLabel").textContent = `${data.periods.length} mois`;
   $("windowPeriod").textContent = `${data.periods[0].label} — ${data.periods.at(-1).label}`;
   $("metricTitle").textContent = metric.label;
   $("metricDescription").textContent = state.metric === "clients" ? "Porteurs par commune ou sous-ensemble" : "Chiffre d’affaires porteurs par commune ou sous-ensemble";
-  $("dashboardStats").innerHTML = `<article class="p-4"><p class="text-xs text-slate-500">${metric.label} · ${data.periods.at(-1).label}</p><strong class="mt-1 block text-3xl font-bold tracking-tight text-brand-700">${metric.format(latestTotal)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Évolution sur la période</p><strong class="mt-1 block text-3xl font-bold tracking-tight ${change >= 0 ? "text-emerald-700" : "text-red-700"}">${change > 0 ? "+" : ""}${metric.format(change)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Villes / secteurs suivis</p><strong class="mt-1 block text-3xl font-bold tracking-tight text-brand-700">${formatNumber(data.cities.length)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Navigation du graphique</p><p class="mt-1 text-xs leading-5 text-slate-600">Cliquez une ville dans la légende pour la mettre en évidence.</p></article>`;
+  $("dashboardStats").innerHTML = `<article class="p-4"><p class="text-xs text-slate-500">${metric.label} · ${data.periods.at(-1).label}</p><strong class="mt-1 block text-3xl font-bold tracking-tight text-brand-700">${metric.format(latestTotal)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">${comparisonLabel}</p><strong class="mt-1 block text-3xl font-bold tracking-tight ${changeColor}">${changeText}</strong><p class="mt-1 text-xs text-slate-500">${comparedLabel}</p></article><article class="p-4"><p class="text-xs text-slate-500">Villes / secteurs suivis</p><strong class="mt-1 block text-3xl font-bold tracking-tight text-brand-700">${formatNumber(data.cities.length)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Navigation du graphique</p><p class="mt-1 text-xs leading-5 text-slate-600">Cliquez une ville dans la légende pour la mettre en évidence.</p></article>`;
   renderAreaChart(data);
   renderHeatmap(data);
-  const changes = data.cities.map((city) => ({ city: city.city, change: (city.values.at(-1) || 0) - (city.values[0] || 0) }));
+  const changes = comparison ? data.cities.map((city) => ({ city: city.city, change: city.values.at(-1) - (fullValues.get(city.key)[comparison.index] || 0) })) : [];
+  $("gainersPeriod").textContent = comparedLabel;
+  $("losersPeriod").textContent = comparedLabel;
   renderRanking($("gainers"), changes.filter((row) => row.change > 0).sort((a, b) => b.change - a.change).slice(0, 10), "up", "Aucune hausse sur cette période.", metric);
   renderRanking($("losers"), changes.filter((row) => row.change < 0).sort((a, b) => a.change - b.change).slice(0, 10), "down", "Aucune baisse sur cette période.", metric);
 }
@@ -248,8 +281,11 @@ async function loadFile(file) {
     state.selectedEntity = null;
     $("metricSelect").value = state.metric;
     $("statisticsFileName").textContent = file.name;
-    $("monthWindow").max = String(state.report.periods.length);
-    $("monthWindow").value = String(state.report.periods.length);
+    const lastIndex = String(state.report.periods.length - 1);
+    $("windowStart").max = lastIndex;
+    $("windowEnd").max = lastIndex;
+    $("windowStart").value = "0";
+    $("windowEnd").value = lastIndex;
     show($("statisticsEmpty"), false);
     show($("statisticsDashboard"));
     renderDashboard();
@@ -272,7 +308,17 @@ $("statisticsClear").addEventListener("click", () => {
 $("statisticsDropzone").addEventListener("dragover", (event) => { event.preventDefault(); $("statisticsDropzone").classList.add("border-brand-500", "bg-brand-50"); });
 $("statisticsDropzone").addEventListener("dragleave", () => $("statisticsDropzone").classList.remove("border-brand-500", "bg-brand-50"));
 $("statisticsDropzone").addEventListener("drop", (event) => { event.preventDefault(); $("statisticsDropzone").classList.remove("border-brand-500", "bg-brand-50"); loadFile(event.dataTransfer.files[0]); });
-$("monthWindow").addEventListener("input", renderDashboard);
+$("windowStart").addEventListener("input", () => {
+  $("windowStart").value = String(Math.min(Number($("windowStart").value), Number($("windowEnd").value)));
+  renderDashboard();
+});
+$("windowEnd").addEventListener("input", () => {
+  $("windowEnd").value = String(Math.max(Number($("windowEnd").value), Number($("windowStart").value)));
+  renderDashboard();
+});
+window.addEventListener("resize", () => {
+  if (state.report) updateWindowHighlight();
+});
 $("metricSelect").addEventListener("change", () => {
   state.metric = $("metricSelect").value;
   state.selectedEntity = null;
