@@ -2,11 +2,17 @@ import { $, clearError, formatNumber, setLoading, show, showError } from "./ui.j
 import { createPythonRuntime } from "./python-runtime.js";
 
 const COLORS = ["#005ca9", "#1687d1", "#55a8e2", "#2f855a", "#71b882", "#d97706", "#e7a943", "#7c5cbf", "#ad8ee0", "#be5c69", "#3d7a8f", "#7f8c4b"];
+const HEAT_POS_STOPS = [[255, 255, 255], [220, 252, 231], [134, 239, 172], [34, 197, 94], [21, 128, 61]];
+const HEAT_NEG_STOPS = [[255, 255, 255], [254, 226, 226], [252, 165, 165], [239, 68, 68], [153, 27, 27]];
+const HEAT_ZERO = "#ffffff";
+const HEAT_NONE = "#e2e8f0";
+const SHORT_MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const CITY_COLLATOR = new Intl.Collator("fr-FR", { sensitivity: "base" });
 const METRICS = {
   clients: { label: "Porteurs touchés", unit: "porteurs", format: (value) => formatNumber(value) },
   revenue: { label: "CA porteurs", unit: "€", format: (value) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value) },
 };
-const state = { runtime: createPythonRuntime(), report: null, metric: "clients", selectedEntity: null };
+const state = { runtime: createPythonRuntime(), report: null, metric: "clients", selectedEntity: null, heatmapMode: "mom" };
 
 function updateCurrentDateTime() {
   $("currentDateTime").textContent = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
@@ -112,6 +118,102 @@ function renderRanking(element, rows, trend, emptyMessage, metric) {
   element.innerHTML = rows.length ? rows.map((row, index) => `<li class="flex items-center justify-between gap-4 px-4 py-3"><div class="min-w-0"><span class="mr-3 inline-block w-5 text-xs font-bold text-slate-400">${index + 1}</span><strong class="text-sm font-medium">${esc(row.city)}</strong></div><span class="shrink-0 text-sm font-semibold ${trend === "up" ? "text-emerald-700" : "text-red-700"}">${trend === "up" ? "+" : ""}${metric.format(row.change)}</span></li>`).join("") : `<li class="px-4 py-5 text-sm text-slate-500">${emptyMessage}</li>`;
 }
 
+function heatColor(ratio, stops) {
+  const scaled = Math.max(0, Math.min(1, ratio)) * (stops.length - 1);
+  const index = Math.min(stops.length - 2, Math.floor(scaled));
+  const blend = scaled - index;
+  const channels = stops[index].map((from, channel) => Math.round(from + (stops[index + 1][channel] - from) * blend));
+  return `rgb(${channels.join(", ")})`;
+}
+
+function quantile(sorted, probability) {
+  const position = (sorted.length - 1) * probability;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+}
+
+function deltaColor(change, reference) {
+  if (change === null) return HEAT_NONE;
+  if (change === 0) return HEAT_ZERO;
+  return heatColor(Math.log1p(Math.abs(change)) / Math.log1p(reference), change > 0 ? HEAT_POS_STOPS : HEAT_NEG_STOPS);
+}
+
+function shortPeriod(period) {
+  return `${SHORT_MONTHS[period.month - 1]} ${String(period.year).slice(-2)}`;
+}
+
+function heatmapDelta(data, city, index, fullValues, periodIndexByKey, start) {
+  const period = data.periods[index];
+  if (state.heatmapMode === "yoy") {
+    const previousIndex = periodIndexByKey.get(`${period.year - 1}-${period.month}`);
+    if (previousIndex === undefined) return null;
+    return { change: city.values[index] - fullValues[previousIndex], previousLabel: state.report.periods[previousIndex].label };
+  }
+  if (index === 0) return null;
+  return { change: city.values[index] - city.values[index - 1], previousLabel: data.periods[index - 1].label };
+}
+
+function renderHeatmap(data) {
+  const table = $("heatmapTable");
+  const tooltip = $("heatmapTooltip");
+  const section = table.closest("section");
+  const metric = METRICS[state.metric];
+  tooltip.classList.add("hidden");
+  $("heatmapModeButton").textContent = state.heatmapMode === "mom" ? "MoM · mois précédent ⇄" : "YoY · même mois N-1 ⇄";
+  const rows = [...data.cities].sort((a, b) => CITY_COLLATOR.compare(a.city, b.city));
+  const fullValues = new Map(state.report.metrics[state.metric].cities.map((city) => [city.key, city.values]));
+  const periodIndexByKey = new Map(state.report.periods.map((period, index) => [`${period.year}-${period.month}`, index]));
+  const start = state.report.periods.length - data.periods.length;
+  const deltas = rows.map((city) => city.values.map((_, index) => heatmapDelta(data, city, index, fullValues.get(city.key), periodIndexByKey, start)));
+  const magnitudes = deltas.flat().filter((delta) => delta !== null).map((delta) => Math.abs(delta.change)).sort((a, b) => a - b);
+  const reference = Math.max(1, quantile(magnitudes, 0.95));
+  const header = `<thead><tr><th class="heatmap-th-city heatmap-th-month">Ville / secteur</th>${data.periods.map((period) => `<th class="heatmap-th-month" title="${esc(period.label)}">${esc(shortPeriod(period))}</th>`).join("")}</tr></thead>`;
+  const body = rows.map((city, rowIndex) => {
+    const dimmed = state.selectedEntity && state.selectedEntity !== city.key;
+    const selected = state.selectedEntity === city.key;
+    const className = `heatmap-row${dimmed ? " heatmap-row--dimmed" : ""}${selected ? " heatmap-row--selected" : ""}`;
+    const cells = city.values.map((value, index) => {
+      const delta = deltas[rowIndex][index];
+      const color = deltaColor(delta ? delta.change : null, reference);
+      const detail = !delta ? "Sans référence" : `Écart vs ${delta.previousLabel} : ${delta.change >= 0 ? "+" : ""}${metric.format(delta.change)} ${metric.unit}`;
+      const label = `${city.city} · ${data.periods[index].label} : ${metric.format(value)} ${metric.unit} · ${detail}`;
+      return `<td class="heatmap-cell" style="background:${color}" data-period-index="${index}" aria-label="${esc(label)}"></td>`;
+    }).join("");
+    return `<tr class="${className}" data-city-key="${esc(city.key)}"><th class="heatmap-td-city font-normal" scope="row">${esc(city.city)}</th>${cells}</tr>`;
+  }).join("");
+  table.innerHTML = `${header}<tbody>${body}</tbody>`;
+
+  table.onpointermove = (event) => {
+    const cell = event.target.closest("td.heatmap-cell");
+    if (!cell) {
+      tooltip.classList.add("hidden");
+      return;
+    }
+    const row = cell.closest("tr");
+    const periodIndex = Number(cell.dataset.periodIndex);
+    const rowIndex = rows.findIndex((item) => item.key === row.dataset.cityKey);
+    const city = rows[rowIndex];
+    const value = city.values[periodIndex];
+    const delta = deltas[rowIndex][periodIndex];
+    const deltaLine = !delta
+      ? `<p class="mt-1 text-slate-500">${state.heatmapMode === "yoy" ? "Année précédente absente" : "Référence hors fenêtre"}</p>`
+      : `<p class="mt-1 text-slate-500">${esc(delta.previousLabel)} : <strong class="text-slate-800">${delta.change >= 0 ? "+" : ""}${metric.format(delta.change)} ${metric.unit}</strong></p>`;
+    tooltip.innerHTML = `<p class="font-semibold text-slate-800">${esc(city.city)} · ${esc(data.periods[periodIndex].label)}</p><strong class="mt-1 block text-brand-700">${metric.format(value)} ${metric.unit}</strong>${deltaLine}`;
+    const rect = section.getBoundingClientRect();
+    tooltip.style.left = `${Math.min(event.clientX - rect.left + 14, section.clientWidth - 200)}px`;
+    tooltip.style.top = `${Math.max(8, event.clientY - rect.top - 16)}px`;
+    tooltip.classList.remove("hidden");
+  };
+  table.onpointerleave = () => tooltip.classList.add("hidden");
+  table.onclick = (event) => {
+    const row = event.target.closest("tr[data-city-key]");
+    if (!row) return;
+    state.selectedEntity = state.selectedEntity === row.dataset.cityKey ? null : row.dataset.cityKey;
+    renderDashboard();
+  };
+}
+
 function renderDashboard() {
   const data = selectedSeries();
   const metric = METRICS[state.metric];
@@ -125,6 +227,7 @@ function renderDashboard() {
   $("metricDescription").textContent = state.metric === "clients" ? "Porteurs par commune ou sous-ensemble" : "Chiffre d’affaires porteurs par commune ou sous-ensemble";
   $("dashboardStats").innerHTML = `<article class="p-4"><p class="text-xs text-slate-500">${metric.label} · ${data.periods.at(-1).label}</p><strong class="mt-1 block text-3xl font-bold tracking-tight text-brand-700">${metric.format(latestTotal)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Évolution sur la période</p><strong class="mt-1 block text-3xl font-bold tracking-tight ${change >= 0 ? "text-emerald-700" : "text-red-700"}">${change > 0 ? "+" : ""}${metric.format(change)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Villes / secteurs suivis</p><strong class="mt-1 block text-3xl font-bold tracking-tight text-brand-700">${formatNumber(data.cities.length)}</strong></article><article class="p-4"><p class="text-xs text-slate-500">Navigation du graphique</p><p class="mt-1 text-xs leading-5 text-slate-600">Cliquez une ville dans la légende pour la mettre en évidence.</p></article>`;
   renderAreaChart(data);
+  renderHeatmap(data);
   const changes = data.cities.map((city) => ({ city: city.city, change: (city.values.at(-1) || 0) - (city.values[0] || 0) }));
   renderRanking($("gainers"), changes.filter((row) => row.change > 0).sort((a, b) => b.change - a.change).slice(0, 10), "up", "Aucune hausse sur cette période.", metric);
   renderRanking($("losers"), changes.filter((row) => row.change < 0).sort((a, b) => a.change - b.change).slice(0, 10), "down", "Aucune baisse sur cette période.", metric);
@@ -180,6 +283,26 @@ $("chartLegend").addEventListener("click", (event) => {
   if (!item) return;
   state.selectedEntity = state.selectedEntity === item.dataset.entityKey ? null : item.dataset.entityKey;
   renderDashboard();
+});
+$("heatmapModeButton").addEventListener("click", () => {
+  state.heatmapMode = state.heatmapMode === "mom" ? "yoy" : "mom";
+  renderDashboard();
+});
+const heatmapHelp = $("heatmapHelp");
+const heatmapHelpPanel = $("heatmapHelpPanel");
+function toggleHeatmapHelp(visible) {
+  show(heatmapHelpPanel, visible);
+  heatmapHelp.setAttribute("aria-expanded", String(visible));
+}
+heatmapHelp.addEventListener("click", (event) => {
+  event.stopPropagation();
+  toggleHeatmapHelp(heatmapHelpPanel.classList.contains("hidden"));
+});
+document.addEventListener("click", (event) => {
+  if (!heatmapHelpPanel.classList.contains("hidden") && !event.target.closest("#heatmapHelp, #heatmapHelpPanel")) toggleHeatmapHelp(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") toggleHeatmapHelp(false);
 });
 $("yZoom").addEventListener("input", () => {
   const zoom = Number($("yZoom").value);

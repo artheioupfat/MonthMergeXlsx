@@ -144,6 +144,68 @@ body {
     color: var(--pine-primary-strong);
   }
 
+  .heatmap-gradient {
+    background: linear-gradient(90deg, #991b1b 0%, #ef4444 25%, #fee2e2 46%, #ffffff 50%, #dcfce7 54%, #22c55e 75%, #15803d 100%);
+  }
+
+  .heatmap-table th,
+  .heatmap-table td {
+    border-color: var(--pine-border);
+  }
+
+  .heatmap-th-month {
+    background: var(--pine-surface);
+    font-size: 0.625rem;
+    font-weight: 600;
+    min-width: 2.25rem;
+    padding: 0.375rem 0.125rem;
+    position: sticky;
+    text-align: center;
+    top: 0;
+    white-space: nowrap;
+    z-index: 2;
+  }
+
+  .heatmap-th-city,
+  .heatmap-td-city {
+    background: #fff;
+    left: 0;
+    max-width: 14rem;
+    min-width: 11rem;
+    overflow: hidden;
+    padding: 0.25rem 0.5rem;
+    position: sticky;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    z-index: 1;
+  }
+
+  .heatmap-th-city {
+    z-index: 3;
+  }
+
+  .heatmap-cell {
+    cursor: pointer;
+    height: 1.5rem;
+    min-width: 2.25rem;
+    padding: 0;
+  }
+
+  .heatmap-row:hover .heatmap-td-city {
+    background: var(--pine-surface);
+  }
+
+  .heatmap-row--dimmed {
+    opacity: 0.3;
+  }
+
+  .heatmap-row--selected .heatmap-td-city {
+    background: var(--pine-primary-soft);
+    color: var(--pine-primary-strong);
+    font-weight: 600;
+  }
+
   #masterSelectedFile:not(.hidden),
   #sourceSelectedFile:not(.hidden) {
     display: flex;
